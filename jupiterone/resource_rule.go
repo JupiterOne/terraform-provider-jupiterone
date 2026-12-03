@@ -42,6 +42,7 @@ var PollingIntervals = []string{
 	string(client.SchedulerPollingIntervalTwelveHours),
 	string(client.SchedulerPollingIntervalOneDay),
 	string(client.SchedulerPollingIntervalOneWeek),
+	string(client.SchedulerPollingIntervalThirtyDays),
 }
 
 // Ensure provider defined types fully satisfy framework interfaces
@@ -342,7 +343,7 @@ func (*QuestionRuleResource) Schema(ctx context.Context, req resource.SchemaRequ
 				},
 			},
 			"polling_interval": schema.StringAttribute{
-				Description: "Frequency of automated rule evaluation. Defaults to ONE_DAY.",
+				Description: "Frequency of automated rule evaluation. Defaults to ONE_DAY. THIRTY_DAYS is only supported for rules with an inline `question`, not `question_id`.",
 				Optional:    true,
 				Computed:    true,
 				Default:     stringdefault.StaticString(string(client.SchedulerPollingIntervalOneDay)),

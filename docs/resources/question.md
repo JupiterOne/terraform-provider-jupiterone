@@ -37,7 +37,7 @@ resource "jupiterone_question" "unencrypted_critical_data_stores" {
 ### Optional
 
 - `compliance` (Block List) (see [below for nested schema](#nestedblock--compliance))
-- `polling_interval` (String) Frequency of automated question evaluation. Defaults to ONE_DAY.
+- `polling_interval` (String) Frequency of automated question evaluation. Defaults to ONE_DAY. THIRTY_DAYS is not supported for saved questions.
 - `query` (Block List) (see [below for nested schema](#nestedblock--query))
 - `show_trend` (Boolean) Whether to enable daily trend data collection. Defaults to false.
 - `tags` (List of String)
