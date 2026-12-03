@@ -108,12 +108,12 @@ func (*QuestionResource) Schema(ctx context.Context, req resource.SchemaRequest,
 				Default:     booldefault.StaticBool(false),
 			},
 			"polling_interval": schema.StringAttribute{
-				Description: "Frequency of automated question evaluation. Defaults to ONE_DAY.",
+				Description: "Frequency of automated question evaluation. Defaults to ONE_DAY. THIRTY_DAYS is not supported for saved questions.",
 				Computed:    true,
 				Optional:    true,
 				Default:     stringdefault.StaticString(string(client.SchedulerPollingIntervalOneDay)),
 				Validators: []validator.String{
-					stringvalidator.OneOf(QuestionPollingIntervals...),
+					stringvalidator.OneOf(PollingIntervals...),
 				},
 			},
 			"tags": schema.ListAttribute{

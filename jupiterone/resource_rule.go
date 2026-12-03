@@ -33,9 +33,7 @@ const MIN_RULE_NAME_LENGTH = 1
 const MAX_RULE_NAME_LENGTH = 255
 const MIN_JSON_LENGTH = 2
 
-// Saved questions, and rules that reference one, cannot be evaluated every
-// THIRTY_DAYS.
-var QuestionPollingIntervals = []string{
+var PollingIntervals = []string{
 	string(client.SchedulerPollingIntervalDisabled),
 	string(client.SchedulerPollingIntervalThirtyMinutes),
 	string(client.SchedulerPollingIntervalOneHour),
@@ -44,12 +42,8 @@ var QuestionPollingIntervals = []string{
 	string(client.SchedulerPollingIntervalTwelveHours),
 	string(client.SchedulerPollingIntervalOneDay),
 	string(client.SchedulerPollingIntervalOneWeek),
-}
-
-var PollingIntervals = append(
-	append([]string{}, QuestionPollingIntervals...),
 	string(client.SchedulerPollingIntervalThirtyDays),
-)
+}
 
 // Ensure provider defined types fully satisfy framework interfaces
 var _ resource.Resource = &QuestionRuleResource{}
@@ -516,39 +510,7 @@ func (*QuestionRuleResource) ConfigValidators(context.Context) []resource.Config
 			path.MatchRoot("trigger_on_new_only"),
 			path.MatchRoot("ignore_previous_results"),
 		),
-		referencedQuestionPollingIntervalValidator{},
 	}
-}
-
-type referencedQuestionPollingIntervalValidator struct{}
-
-func (referencedQuestionPollingIntervalValidator) Description(context.Context) string {
-	return "polling_interval must be one of the saved question intervals when question_id is set"
-}
-
-func (v referencedQuestionPollingIntervalValidator) MarkdownDescription(ctx context.Context) string {
-	return v.Description(ctx)
-}
-
-func (referencedQuestionPollingIntervalValidator) ValidateResource(ctx context.Context, req resource.ValidateConfigRequest, resp *resource.ValidateConfigResponse) {
-	var questionId, pollingInterval types.String
-	resp.Diagnostics.Append(req.Config.GetAttribute(ctx, path.Root("question_id"), &questionId)...)
-	resp.Diagnostics.Append(req.Config.GetAttribute(ctx, path.Root("polling_interval"), &pollingInterval)...)
-	if resp.Diagnostics.HasError() || questionId.IsNull() || pollingInterval.IsNull() || pollingInterval.IsUnknown() {
-		return
-	}
-
-	for _, allowed := range QuestionPollingIntervals {
-		if pollingInterval.ValueString() == allowed {
-			return
-		}
-	}
-
-	resp.Diagnostics.AddAttributeError(
-		path.Root("polling_interval"),
-		"Invalid Attribute Combination",
-		fmt.Sprintf("polling_interval %s is only supported for rules with an inline question, not question_id.", pollingInterval.ValueString()),
-	)
 }
 
 // ModifyPlan is a workaround for unexpected behavior in the framework around
