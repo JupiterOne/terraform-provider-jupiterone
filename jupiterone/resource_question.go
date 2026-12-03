@@ -113,7 +113,7 @@ func (*QuestionResource) Schema(ctx context.Context, req resource.SchemaRequest,
 				Optional:    true,
 				Default:     stringdefault.StaticString(string(client.SchedulerPollingIntervalOneDay)),
 				Validators: []validator.String{
-					stringvalidator.OneOf(PollingIntervals...),
+					stringvalidator.OneOf(QuestionPollingIntervals...),
 				},
 			},
 			"tags": schema.ListAttribute{

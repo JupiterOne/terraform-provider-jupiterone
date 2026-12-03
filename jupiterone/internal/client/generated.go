@@ -6641,6 +6641,7 @@ const (
 	SchedulerPollingIntervalTwelveHours    SchedulerPollingInterval = "TWELVE_HOURS"
 	SchedulerPollingIntervalOneDay         SchedulerPollingInterval = "ONE_DAY"
 	SchedulerPollingIntervalOneWeek        SchedulerPollingInterval = "ONE_WEEK"
+	SchedulerPollingIntervalThirtyDays     SchedulerPollingInterval = "THIRTY_DAYS"
 )
 
 // SetAccountParameterResponse is returned by SetAccountParameter on success.

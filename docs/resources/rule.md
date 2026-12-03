@@ -179,7 +179,7 @@ resource "jupiterone_rule" "unencrypted_critical_data_stores_jira" {
 - `labels` (Attributes List) Comma separated list of labelName/labelValue pairs to apply to the rule. (see [below for nested schema](#nestedatt--labels))
 - `notify_on_failure` (Boolean)
 - `outputs` (List of String) Names of properties that can be used throughout the rule evaluation process and will be included in each record of a rule evaluation. (e.g. queries.query0.total)
-- `polling_interval` (String) Frequency of automated rule evaluation. Defaults to ONE_DAY.
+- `polling_interval` (String) Frequency of automated rule evaluation. Defaults to ONE_DAY. THIRTY_DAYS is only supported for rules with an inline `question`, not `question_id`.
 - `question` (Block List) Contains properties related to queries used in the rule evaluation. (see [below for nested schema](#nestedblock--question))
 - `question_id` (String) Specifies the ID of a question to be used in rule evaluation.
 - `resource_group_id` (String) Specifies the ID of a resource group for the rule to be added to
