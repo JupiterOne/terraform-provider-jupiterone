@@ -195,6 +195,7 @@ func TestCCMNestedObjectModelsMatchSchemas(t *testing.T) {
 		// reasons unrelated to whether the tags match.
 		{"control", controlItemObject().Type(), []controlDataSourceItemModel{{
 			FrameworkIds: types.ListNull(types.StringType),
+			Owners:       types.ListNull(types.StringType),
 		}}},
 		{"control_test", controlTestItemObject().Type(), []controlTestDataSourceItemModel{{
 			Queries: types.ListNull(controlTestQueryObject().Type()),

@@ -8,7 +8,10 @@ import (
 	"strings"
 
 	"github.com/Khan/genqlient/graphql"
+	"github.com/hashicorp/terraform-plugin-framework-validators/listvalidator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
+	"github.com/hashicorp/terraform-plugin-framework/attr"
+	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -31,6 +34,7 @@ type ControlModel struct {
 	Identifier       types.String `tfsdk:"identifier"`
 	Catalog          types.String `tfsdk:"catalog"`
 	Owner            types.String `tfsdk:"owner"`
+	Owners           types.List   `tfsdk:"owners"`
 	Remediation      types.String `tfsdk:"remediation"`
 	ExceptionProcess types.String `tfsdk:"exception_process"`
 	MitreTechnique   types.String `tfsdk:"mitre_technique"`
@@ -43,9 +47,12 @@ type ControlModel struct {
 // plan-time error.
 var mitreTechniquePattern = regexp.MustCompile(`^T\d{4}(\.\d{3})?$`)
 
+const maxControlOwners = 10
+
 var _ resource.Resource = &ControlResource{}
 var _ resource.ResourceWithConfigure = &ControlResource{}
 var _ resource.ResourceWithImportState = &ControlResource{}
+var _ resource.ResourceWithModifyPlan = &ControlResource{}
 
 type ControlResource struct {
 	version string
@@ -133,7 +140,28 @@ func (*ControlResource) Schema(_ context.Context, _ resource.SchemaRequest, resp
 			},
 			"owner": schema.StringAttribute{
 				Optional:    true,
-				Description: "The owner of the control, represented by a user email",
+				Computed:    true,
+				Description: "The point person for the control, represented by a user email. Conflicts with `owners`; when `owners` is set, this is its first entry. Setting `owner` alone makes that user the only owner.",
+				Validators: []validator.String{
+					stringvalidator.ConflictsWith(path.MatchRoot("owners")),
+				},
+				PlanModifiers: []planmodifier.String{
+					stringplanmodifier.UseStateForUnknown(),
+				},
+			},
+			"owners": schema.ListAttribute{
+				Optional:    true,
+				Computed:    true,
+				ElementType: types.StringType,
+				Description: "Up to 10 owners of the control, represented by user emails. The first is the point person and is exposed as `owner`. When set, the list is authoritative and `[]` removes every owner; when neither `owners` nor `owner` is set, Terraform leaves owners set elsewhere untouched.",
+				Validators: []validator.List{
+					listvalidator.ConflictsWith(path.MatchRoot("owner")),
+					listvalidator.SizeAtMost(maxControlOwners),
+					listvalidator.UniqueValues(),
+				},
+				PlanModifiers: []planmodifier.List{
+					listplanmodifier.UseStateForUnknown(),
+				},
 			},
 			"remediation": schema.StringAttribute{
 				Optional:    true,
@@ -171,6 +199,41 @@ func (*ControlResource) ImportState(ctx context.Context, req resource.ImportStat
 	resource.ImportStatePassthroughID(ctx, path.Root("id"), req, resp)
 }
 
+// ModifyPlan derives whichever of owner and owners is not configured from the other.
+func (*ControlResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
+	if req.Plan.Raw.IsNull() {
+		return
+	}
+
+	var owner types.String
+	var owners types.List
+	resp.Diagnostics.Append(req.Config.GetAttribute(ctx, path.Root("owner"), &owner)...)
+	resp.Diagnostics.Append(req.Config.GetAttribute(ctx, path.Root("owners"), &owners)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
+	switch {
+	case !owners.IsNull():
+		planOwner := types.StringUnknown()
+		if !owners.IsUnknown() {
+			var elems []types.String
+			resp.Diagnostics.Append(owners.ElementsAs(ctx, &elems, false)...)
+			planOwner = types.StringNull()
+			if len(elems) > 0 {
+				planOwner = elems[0]
+			}
+		}
+		resp.Diagnostics.Append(resp.Plan.SetAttribute(ctx, path.Root("owner"), planOwner)...)
+	case !owner.IsNull():
+		planOwners := types.ListUnknown(types.StringType)
+		if !owner.IsUnknown() {
+			planOwners = types.ListValueMust(types.StringType, []attr.Value{owner})
+		}
+		resp.Diagnostics.Append(resp.Plan.SetAttribute(ctx, path.Root("owners"), planOwners)...)
+	}
+}
+
 // Create implements resource.Resource
 func (r *ControlResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
 	var data *ControlModel
@@ -199,6 +262,16 @@ func (r *ControlResource) Create(ctx context.Context, req resource.CreateRequest
 		}
 	}
 
+	var owners []client.ControlOwnerInput
+	if !data.Owners.IsUnknown() {
+		var diags diag.Diagnostics
+		owners, diags = controlOwnerInputs(ctx, data.Owners)
+		resp.Diagnostics.Append(diags...)
+		if resp.Diagnostics.HasError() {
+			return
+		}
+	}
+
 	created, err := client.CreateControl(ctx, r.qlient, client.CreateControlInput{
 		Name:             data.Name.ValueString(),
 		Description:      data.Description.ValueString(),
@@ -206,7 +279,7 @@ func (r *ControlResource) Create(ctx context.Context, req resource.CreateRequest
 		State:            initialState,
 		Identifier:       data.Identifier.ValueString(),
 		Catalog:          data.Catalog.ValueString(),
-		Owner:            data.Owner.ValueString(),
+		Owners:           owners,
 		Remediation:      data.Remediation.ValueString(),
 		ExceptionProcess: data.ExceptionProcess.ValueString(),
 		MitreTechnique:   data.MitreTechnique.ValueString(),
@@ -221,6 +294,7 @@ func (r *ControlResource) Create(ctx context.Context, req resource.CreateRequest
 	data.Id = types.StringValue(created.CreateControl.Id)
 	data.SourceId = types.StringValue(created.CreateControl.SourceId)
 	data.State = types.StringValue(string(created.CreateControl.State))
+	resp.Diagnostics.Append(setControlOwners(ctx, data, created.CreateControl.Owners, created.CreateControl.Owner)...)
 	if data.RequirementIds.IsUnknown() {
 		data.RequirementIds = types.ListValueMust(types.StringType, nil)
 	}
@@ -302,9 +376,7 @@ func (r *ControlResource) Read(ctx context.Context, req resource.ReadRequest, re
 	if c.Catalog != "" || !data.Catalog.IsNull() {
 		data.Catalog = types.StringValue(c.Catalog)
 	}
-	if c.Owner != "" || !data.Owner.IsNull() {
-		data.Owner = types.StringValue(c.Owner)
-	}
+	resp.Diagnostics.Append(setControlOwners(ctx, &data, c.Owners, c.Owner)...)
 	if c.Remediation != "" || !data.Remediation.IsNull() {
 		data.Remediation = types.StringValue(c.Remediation)
 	}
@@ -352,14 +424,32 @@ func (r *ControlResource) Update(ctx context.Context, req resource.UpdateRequest
 		mitreTechnique = &v
 	}
 
-	_, err := client.UpdateControl(ctx, r.qlient, client.UpdateControlInput{
+	// owners is always sent and null clears it, so unmanaged owners are re-sent as they are now.
+	var owners []client.ControlOwnerInput
+	if data.Owners.IsUnknown() {
+		current, err := client.GetControlById(ctx, r.qlient, data.Id.ValueString())
+		if err != nil {
+			resp.Diagnostics.AddError("failed to read control owners", err.Error())
+			return
+		}
+		owners = toControlOwnerInputs(controlOwnerEmails(current.Control.Owners, current.Control.Owner))
+	} else {
+		var diags diag.Diagnostics
+		owners, diags = controlOwnerInputs(ctx, data.Owners)
+		resp.Diagnostics.Append(diags...)
+		if resp.Diagnostics.HasError() {
+			return
+		}
+	}
+
+	updated, err := client.UpdateControl(ctx, r.qlient, client.UpdateControlInput{
 		Id:               data.Id.ValueString(),
 		Name:             data.Name.ValueString(),
 		Description:      data.Description.ValueString(),
 		ResourceGroupId:  data.ResourceGroupId.ValueString(),
 		Identifier:       data.Identifier.ValueString(),
 		Catalog:          data.Catalog.ValueString(),
-		Owner:            data.Owner.ValueString(),
+		Owners:           owners,
 		Remediation:      data.Remediation.ValueString(),
 		ExceptionProcess: data.ExceptionProcess.ValueString(),
 		MitreTechnique:   mitreTechnique,
@@ -370,6 +460,7 @@ func (r *ControlResource) Update(ctx context.Context, req resource.UpdateRequest
 		resp.Diagnostics.AddError("failed to update control", err.Error())
 		return
 	}
+	resp.Diagnostics.Append(setControlOwners(ctx, data, updated.UpdateControl.Owners, updated.UpdateControl.Owner)...)
 
 	// State transitions require a separate API call.
 	desiredState := data.State.ValueString()
@@ -436,4 +527,43 @@ func orderRequirementIds(prior, actual []string) []string {
 	sort.Strings(added)
 
 	return append(ordered, added...)
+}
+
+// controlOwnerEmails falls back to owner for responses that predate owners.
+func controlOwnerEmails(owners []client.ControlOwner, owner string) []string {
+	if owners == nil && owner != "" {
+		return []string{owner}
+	}
+	emails := make([]string, 0, len(owners))
+	for _, o := range owners {
+		if o.Type == client.ControlOwnerTypeUser {
+			emails = append(emails, o.Value)
+		}
+	}
+	return emails
+}
+
+func toControlOwnerInputs(emails []string) []client.ControlOwnerInput {
+	inputs := make([]client.ControlOwnerInput, 0, len(emails))
+	for _, email := range emails {
+		inputs = append(inputs, client.ControlOwnerInput{Type: client.ControlOwnerTypeUser, Value: email})
+	}
+	return inputs
+}
+
+func controlOwnerInputs(ctx context.Context, owners types.List) ([]client.ControlOwnerInput, diag.Diagnostics) {
+	emails := make([]string, 0)
+	diags := owners.ElementsAs(ctx, &emails, false)
+	return toControlOwnerInputs(emails), diags
+}
+
+func setControlOwners(ctx context.Context, data *ControlModel, owners []client.ControlOwner, owner string) diag.Diagnostics {
+	emails := controlOwnerEmails(owners, owner)
+	list, diags := types.ListValueFrom(ctx, types.StringType, emails)
+	data.Owners = list
+	data.Owner = types.StringNull()
+	if len(emails) > 0 {
+		data.Owner = types.StringValue(emails[0])
+	}
+	return diags
 }
