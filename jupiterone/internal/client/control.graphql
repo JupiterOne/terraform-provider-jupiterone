@@ -9,6 +9,11 @@ query GetControlById($id: ID!) {
     identifier
     catalog
     owner
+    # @genqlient(typename: "ControlOwner")
+    owners {
+      type
+      value
+    }
     remediation
     exceptionProcess
     mitreTechnique
@@ -42,6 +47,7 @@ query GetControlRequirementsPage($controlId: ID!, $cursor: String) {
 # @genqlient(for: "CreateControlInput.mitreTechnique", omitempty: true)
 # Owner rejects "" as an invalid email, so an unset owner is omitted.
 # @genqlient(for: "CreateControlInput.owner", omitempty: true)
+# @genqlient(for: "CreateControlInput.owners", omitempty: true)
 mutation CreateControl(
   $input: CreateControlInput!
 ) {
@@ -55,6 +61,11 @@ mutation CreateControl(
     identifier
     catalog
     owner
+    # @genqlient(typename: "ControlOwner")
+    owners {
+      type
+      value
+    }
     remediation
     exceptionProcess
     mitreTechnique
@@ -82,6 +93,11 @@ mutation UpdateControl(
     identifier
     catalog
     owner
+    # @genqlient(typename: "ControlOwner")
+    owners {
+      type
+      value
+    }
     remediation
     exceptionProcess
     mitreTechnique

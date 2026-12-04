@@ -24,6 +24,11 @@ query GetControlDetail(
     identifier
     catalog
     owner
+    # @genqlient(typename: "ControlOwner")
+    owners {
+      type
+      value
+    }
     remediation
     exceptionProcess
     mitreTechnique
@@ -79,6 +84,11 @@ query ListControls(
       identifier
       catalog
       owner
+      # @genqlient(typename: "ControlOwner")
+      owners {
+        type
+        value
+      }
       remediation
       exceptionProcess
       mitreTechnique
