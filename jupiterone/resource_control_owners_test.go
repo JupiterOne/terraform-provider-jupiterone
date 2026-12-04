@@ -7,6 +7,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
+	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-go/tftypes"
@@ -120,4 +121,24 @@ func TestControlModifyPlanOwners(t *testing.T) {
 			assert.Equal(t, tt.wantOwners, owners)
 		})
 	}
+}
+
+func TestUniqueIgnoringCase(t *testing.T) {
+	ctx := context.Background()
+	validate := func(vs ...string) bool {
+		elems := make([]attr.Value, 0, len(vs))
+		for _, v := range vs {
+			elems = append(elems, types.StringValue(v))
+		}
+		resp := &validator.ListResponse{}
+		uniqueIgnoringCase{}.ValidateList(ctx, validator.ListRequest{
+			Path:        path.Root("owners"),
+			ConfigValue: types.ListValueMust(types.StringType, elems),
+		}, resp)
+		return resp.Diagnostics.HasError()
+	}
+
+	assert.False(t, validate("a@x.com", "b@x.com"))
+	assert.True(t, validate("A@x.com", "a@x.com"))
+	assert.True(t, validate("a@x.com", "a@x.com"))
 }

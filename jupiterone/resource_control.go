@@ -157,7 +157,7 @@ func (*ControlResource) Schema(_ context.Context, _ resource.SchemaRequest, resp
 				Validators: []validator.List{
 					listvalidator.ConflictsWith(path.MatchRoot("owner")),
 					listvalidator.SizeAtMost(maxControlOwners),
-					listvalidator.UniqueValues(),
+					uniqueIgnoringCase{},
 				},
 				PlanModifiers: []planmodifier.List{
 					listplanmodifier.UseStateForUnknown(),
@@ -566,4 +566,37 @@ func setControlOwners(ctx context.Context, data *ControlModel, owners []client.C
 		data.Owner = types.StringValue(emails[0])
 	}
 	return diags
+}
+
+type uniqueIgnoringCase struct{}
+
+var _ validator.List = uniqueIgnoringCase{}
+
+func (uniqueIgnoringCase) Description(context.Context) string {
+	return "values must be unique, ignoring case"
+}
+
+func (v uniqueIgnoringCase) MarkdownDescription(ctx context.Context) string {
+	return v.Description(ctx)
+}
+
+func (uniqueIgnoringCase) ValidateList(ctx context.Context, req validator.ListRequest, resp *validator.ListResponse) {
+	if req.ConfigValue.IsNull() || req.ConfigValue.IsUnknown() {
+		return
+	}
+
+	var elems []types.String
+	resp.Diagnostics.Append(req.ConfigValue.ElementsAs(ctx, &elems, false)...)
+	seen := make(map[string]bool, len(elems))
+	for i, e := range elems {
+		if e.IsNull() || e.IsUnknown() {
+			continue
+		}
+		key := strings.ToLower(e.ValueString())
+		if seen[key] {
+			resp.Diagnostics.AddAttributeError(req.Path.AtListIndex(i), "Duplicate owner",
+				fmt.Sprintf("%q duplicates an earlier owner; owners must be unique, ignoring case.", e.ValueString()))
+		}
+		seen[key] = true
+	}
 }
