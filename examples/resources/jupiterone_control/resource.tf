@@ -15,8 +15,7 @@ resource "jupiterone_control" "example" {
   exception_process = "Exceptions require CISO approval and must be reviewed quarterly."
   requirement_ids   = [jupiterone_control_framework_requirement.example.id]
 
-  # The first owner is the point person, exposed as `owner`. The list replaces
-  # every owner on apply.
+  # The list replaces every owner on apply. The first is also exposed as `owner`.
   owners = ["security-team@example.com", "iam-lead@example.com"]
 
   # The MITRE ATT&CK technique this control addresses, either a technique

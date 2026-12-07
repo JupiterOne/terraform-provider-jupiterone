@@ -105,12 +105,12 @@ func controlItemAttributes() map[string]schema.Attribute {
 		},
 		"owner": schema.StringAttribute{
 			Computed:    true,
-			Description: "The point person for the control, the first of owners, represented by a user email.",
+			Description: "The first owner of the control, represented by a user email, kept for backward compatibility. Use `owners` for the full list.",
 		},
 		"owners": schema.ListAttribute{
 			Computed:    true,
 			ElementType: types.StringType,
-			Description: "The owners of the control, represented by user emails. The first is the point person.",
+			Description: "The owners of the control, represented by user emails.",
 		},
 		"remediation": schema.StringAttribute{
 			Computed:    true,

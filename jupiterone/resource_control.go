@@ -141,7 +141,7 @@ func (*ControlResource) Schema(_ context.Context, _ resource.SchemaRequest, resp
 			"owner": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "The point person for the control, represented by a user email. Conflicts with `owners`; when `owners` is set, this is its first entry. Setting `owner` alone makes that user the only owner.",
+				Description: "The first owner of the control, represented by a user email, kept for backward compatibility. Conflicts with `owners`; when `owners` is set, this is its first entry. Setting `owner` alone makes that user the only owner.",
 				Validators: []validator.String{
 					stringvalidator.ConflictsWith(path.MatchRoot("owners")),
 				},
@@ -153,7 +153,7 @@ func (*ControlResource) Schema(_ context.Context, _ resource.SchemaRequest, resp
 				Optional:    true,
 				Computed:    true,
 				ElementType: types.StringType,
-				Description: "Up to 10 owners of the control, represented by user emails. The first is the point person and is exposed as `owner`. When set, the list is authoritative and `[]` removes every owner; when neither `owners` nor `owner` is set, Terraform leaves owners set elsewhere untouched.",
+				Description: "Up to 10 owners of the control, represented by user emails. The first is also exposed as `owner` for backward compatibility. When set, the list is authoritative and `[]` removes every owner; when neither `owners` nor `owner` is set, Terraform leaves owners set elsewhere untouched.",
 				Validators: []validator.List{
 					listvalidator.ConflictsWith(path.MatchRoot("owner")),
 					listvalidator.SizeAtMost(maxControlOwners),
