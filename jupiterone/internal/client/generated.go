@@ -230,6 +230,35 @@ func (v *ControlFrameworksQueryInput) GetCursor() string { return v.Cursor }
 // GetIncludeDeleted returns ControlFrameworksQueryInput.IncludeDeleted, and is useful for accessing the field via an interface.
 func (v *ControlFrameworksQueryInput) GetIncludeDeleted() bool { return v.IncludeDeleted }
 
+// ControlOwner includes the requested fields of the GraphQL type ControlOwner.
+type ControlOwner struct {
+	Type  ControlOwnerType `json:"type"`
+	Value string           `json:"value"`
+}
+
+// GetType returns ControlOwner.Type, and is useful for accessing the field via an interface.
+func (v *ControlOwner) GetType() ControlOwnerType { return v.Type }
+
+// GetValue returns ControlOwner.Value, and is useful for accessing the field via an interface.
+func (v *ControlOwner) GetValue() string { return v.Value }
+
+type ControlOwnerInput struct {
+	Type  ControlOwnerType `json:"type"`
+	Value string           `json:"value"`
+}
+
+// GetType returns ControlOwnerInput.Type, and is useful for accessing the field via an interface.
+func (v *ControlOwnerInput) GetType() ControlOwnerType { return v.Type }
+
+// GetValue returns ControlOwnerInput.Value, and is useful for accessing the field via an interface.
+func (v *ControlOwnerInput) GetValue() string { return v.Value }
+
+type ControlOwnerType string
+
+const (
+	ControlOwnerTypeUser ControlOwnerType = "USER"
+)
+
 type ControlSortField string
 
 const (
@@ -715,18 +744,19 @@ func (v *CreateComplianceLibraryItemResponse) GetCreateComplianceLibraryItem() C
 
 // CreateControlCreateControl includes the requested fields of the GraphQL type Control.
 type CreateControlCreateControl struct {
-	Id               string       `json:"id"`
-	SourceId         string       `json:"sourceId"`
-	Name             string       `json:"name"`
-	Description      string       `json:"description"`
-	ResourceGroupId  string       `json:"resourceGroupId"`
-	State            ControlState `json:"state"`
-	Identifier       string       `json:"identifier"`
-	Catalog          string       `json:"catalog"`
-	Owner            string       `json:"owner"`
-	Remediation      string       `json:"remediation"`
-	ExceptionProcess string       `json:"exceptionProcess"`
-	MitreTechnique   string       `json:"mitreTechnique"`
+	Id               string         `json:"id"`
+	SourceId         string         `json:"sourceId"`
+	Name             string         `json:"name"`
+	Description      string         `json:"description"`
+	ResourceGroupId  string         `json:"resourceGroupId"`
+	State            ControlState   `json:"state"`
+	Identifier       string         `json:"identifier"`
+	Catalog          string         `json:"catalog"`
+	Owner            string         `json:"owner"`
+	Owners           []ControlOwner `json:"owners"`
+	Remediation      string         `json:"remediation"`
+	ExceptionProcess string         `json:"exceptionProcess"`
+	MitreTechnique   string         `json:"mitreTechnique"`
 }
 
 // GetId returns CreateControlCreateControl.Id, and is useful for accessing the field via an interface.
@@ -756,6 +786,9 @@ func (v *CreateControlCreateControl) GetCatalog() string { return v.Catalog }
 // GetOwner returns CreateControlCreateControl.Owner, and is useful for accessing the field via an interface.
 func (v *CreateControlCreateControl) GetOwner() string { return v.Owner }
 
+// GetOwners returns CreateControlCreateControl.Owners, and is useful for accessing the field via an interface.
+func (v *CreateControlCreateControl) GetOwners() []ControlOwner { return v.Owners }
+
 // GetRemediation returns CreateControlCreateControl.Remediation, and is useful for accessing the field via an interface.
 func (v *CreateControlCreateControl) GetRemediation() string { return v.Remediation }
 
@@ -774,6 +807,7 @@ type CreateControlInput struct {
 	Identifier       string              `json:"identifier"`
 	Catalog          string              `json:"catalog"`
 	Owner            string              `json:"owner,omitempty"`
+	Owners           []ControlOwnerInput `json:"owners,omitempty"`
 	Remediation      string              `json:"remediation"`
 	ExceptionProcess string              `json:"exceptionProcess"`
 	MitreTechnique   string              `json:"mitreTechnique,omitempty"`
@@ -802,6 +836,9 @@ func (v *CreateControlInput) GetCatalog() string { return v.Catalog }
 
 // GetOwner returns CreateControlInput.Owner, and is useful for accessing the field via an interface.
 func (v *CreateControlInput) GetOwner() string { return v.Owner }
+
+// GetOwners returns CreateControlInput.Owners, and is useful for accessing the field via an interface.
+func (v *CreateControlInput) GetOwners() []ControlOwnerInput { return v.Owners }
 
 // GetRemediation returns CreateControlInput.Remediation, and is useful for accessing the field via an interface.
 func (v *CreateControlInput) GetRemediation() string { return v.Remediation }
@@ -3637,19 +3674,20 @@ func (v *GetComplianceLibraryItemByIdResponse) GetComplianceLibraryItem() GetCom
 
 // GetControlByIdControl includes the requested fields of the GraphQL type Control.
 type GetControlByIdControl struct {
-	Id               string       `json:"id"`
-	SourceId         string       `json:"sourceId"`
-	Name             string       `json:"name"`
-	Description      string       `json:"description"`
-	ResourceGroupId  string       `json:"resourceGroupId"`
-	State            ControlState `json:"state"`
-	Identifier       string       `json:"identifier"`
-	Catalog          string       `json:"catalog"`
-	Owner            string       `json:"owner"`
-	Remediation      string       `json:"remediation"`
-	ExceptionProcess string       `json:"exceptionProcess"`
-	MitreTechnique   string       `json:"mitreTechnique"`
-	FrameworkIds     []string     `json:"frameworkIds"`
+	Id               string         `json:"id"`
+	SourceId         string         `json:"sourceId"`
+	Name             string         `json:"name"`
+	Description      string         `json:"description"`
+	ResourceGroupId  string         `json:"resourceGroupId"`
+	State            ControlState   `json:"state"`
+	Identifier       string         `json:"identifier"`
+	Catalog          string         `json:"catalog"`
+	Owner            string         `json:"owner"`
+	Owners           []ControlOwner `json:"owners"`
+	Remediation      string         `json:"remediation"`
+	ExceptionProcess string         `json:"exceptionProcess"`
+	MitreTechnique   string         `json:"mitreTechnique"`
+	FrameworkIds     []string       `json:"frameworkIds"`
 }
 
 // GetId returns GetControlByIdControl.Id, and is useful for accessing the field via an interface.
@@ -3678,6 +3716,9 @@ func (v *GetControlByIdControl) GetCatalog() string { return v.Catalog }
 
 // GetOwner returns GetControlByIdControl.Owner, and is useful for accessing the field via an interface.
 func (v *GetControlByIdControl) GetOwner() string { return v.Owner }
+
+// GetOwners returns GetControlByIdControl.Owners, and is useful for accessing the field via an interface.
+func (v *GetControlByIdControl) GetOwners() []ControlOwner { return v.Owners }
 
 // GetRemediation returns GetControlByIdControl.Remediation, and is useful for accessing the field via an interface.
 func (v *GetControlByIdControl) GetRemediation() string { return v.Remediation }
@@ -3763,6 +3804,7 @@ type GetControlDetailControl struct {
 	Identifier          string               `json:"identifier"`
 	Catalog             string               `json:"catalog"`
 	Owner               string               `json:"owner"`
+	Owners              []ControlOwner       `json:"owners"`
 	Remediation         string               `json:"remediation"`
 	ExceptionProcess    string               `json:"exceptionProcess"`
 	MitreTechnique      string               `json:"mitreTechnique"`
@@ -3813,6 +3855,9 @@ func (v *GetControlDetailControl) GetCatalog() string { return v.Catalog }
 
 // GetOwner returns GetControlDetailControl.Owner, and is useful for accessing the field via an interface.
 func (v *GetControlDetailControl) GetOwner() string { return v.Owner }
+
+// GetOwners returns GetControlDetailControl.Owners, and is useful for accessing the field via an interface.
+func (v *GetControlDetailControl) GetOwners() []ControlOwner { return v.Owners }
 
 // GetRemediation returns GetControlDetailControl.Remediation, and is useful for accessing the field via an interface.
 func (v *GetControlDetailControl) GetRemediation() string { return v.Remediation }
@@ -5899,6 +5944,7 @@ type ListControlsControlsControlPageItemsControl struct {
 	Identifier          string               `json:"identifier"`
 	Catalog             string               `json:"catalog"`
 	Owner               string               `json:"owner"`
+	Owners              []ControlOwner       `json:"owners"`
 	Remediation         string               `json:"remediation"`
 	ExceptionProcess    string               `json:"exceptionProcess"`
 	MitreTechnique      string               `json:"mitreTechnique"`
@@ -5955,6 +6001,9 @@ func (v *ListControlsControlsControlPageItemsControl) GetCatalog() string { retu
 
 // GetOwner returns ListControlsControlsControlPageItemsControl.Owner, and is useful for accessing the field via an interface.
 func (v *ListControlsControlsControlPageItemsControl) GetOwner() string { return v.Owner }
+
+// GetOwners returns ListControlsControlsControlPageItemsControl.Owners, and is useful for accessing the field via an interface.
+func (v *ListControlsControlsControlPageItemsControl) GetOwners() []ControlOwner { return v.Owners }
 
 // GetRemediation returns ListControlsControlsControlPageItemsControl.Remediation, and is useful for accessing the field via an interface.
 func (v *ListControlsControlsControlPageItemsControl) GetRemediation() string { return v.Remediation }
@@ -7179,17 +7228,18 @@ const (
 )
 
 type UpdateControlInput struct {
-	Id               string           `json:"id"`
-	Name             string           `json:"name"`
-	Description      string           `json:"description"`
-	ResourceGroupId  string           `json:"resourceGroupId,omitempty"`
-	RequirementIds   *ListUpdateInput `json:"requirementIds,omitempty"`
-	Identifier       string           `json:"identifier"`
-	Catalog          string           `json:"catalog"`
-	Owner            string           `json:"owner,omitempty"`
-	Remediation      string           `json:"remediation"`
-	ExceptionProcess string           `json:"exceptionProcess"`
-	MitreTechnique   *string          `json:"mitreTechnique"`
+	Id               string              `json:"id"`
+	Name             string              `json:"name"`
+	Description      string              `json:"description"`
+	ResourceGroupId  string              `json:"resourceGroupId,omitempty"`
+	RequirementIds   *ListUpdateInput    `json:"requirementIds,omitempty"`
+	Identifier       string              `json:"identifier"`
+	Catalog          string              `json:"catalog"`
+	Owner            string              `json:"owner,omitempty"`
+	Owners           []ControlOwnerInput `json:"owners"`
+	Remediation      string              `json:"remediation"`
+	ExceptionProcess string              `json:"exceptionProcess"`
+	MitreTechnique   *string             `json:"mitreTechnique"`
 }
 
 // GetId returns UpdateControlInput.Id, and is useful for accessing the field via an interface.
@@ -7215,6 +7265,9 @@ func (v *UpdateControlInput) GetCatalog() string { return v.Catalog }
 
 // GetOwner returns UpdateControlInput.Owner, and is useful for accessing the field via an interface.
 func (v *UpdateControlInput) GetOwner() string { return v.Owner }
+
+// GetOwners returns UpdateControlInput.Owners, and is useful for accessing the field via an interface.
+func (v *UpdateControlInput) GetOwners() []ControlOwnerInput { return v.Owners }
 
 // GetRemediation returns UpdateControlInput.Remediation, and is useful for accessing the field via an interface.
 func (v *UpdateControlInput) GetRemediation() string { return v.Remediation }
@@ -7308,17 +7361,18 @@ func (v *UpdateControlTestUpdateControlTestQueriesControlTestQuery) GetResultsAr
 
 // UpdateControlUpdateControl includes the requested fields of the GraphQL type Control.
 type UpdateControlUpdateControl struct {
-	Id               string       `json:"id"`
-	Name             string       `json:"name"`
-	Description      string       `json:"description"`
-	ResourceGroupId  string       `json:"resourceGroupId"`
-	State            ControlState `json:"state"`
-	Identifier       string       `json:"identifier"`
-	Catalog          string       `json:"catalog"`
-	Owner            string       `json:"owner"`
-	Remediation      string       `json:"remediation"`
-	ExceptionProcess string       `json:"exceptionProcess"`
-	MitreTechnique   string       `json:"mitreTechnique"`
+	Id               string         `json:"id"`
+	Name             string         `json:"name"`
+	Description      string         `json:"description"`
+	ResourceGroupId  string         `json:"resourceGroupId"`
+	State            ControlState   `json:"state"`
+	Identifier       string         `json:"identifier"`
+	Catalog          string         `json:"catalog"`
+	Owner            string         `json:"owner"`
+	Owners           []ControlOwner `json:"owners"`
+	Remediation      string         `json:"remediation"`
+	ExceptionProcess string         `json:"exceptionProcess"`
+	MitreTechnique   string         `json:"mitreTechnique"`
 }
 
 // GetId returns UpdateControlUpdateControl.Id, and is useful for accessing the field via an interface.
@@ -7344,6 +7398,9 @@ func (v *UpdateControlUpdateControl) GetCatalog() string { return v.Catalog }
 
 // GetOwner returns UpdateControlUpdateControl.Owner, and is useful for accessing the field via an interface.
 func (v *UpdateControlUpdateControl) GetOwner() string { return v.Owner }
+
+// GetOwners returns UpdateControlUpdateControl.Owners, and is useful for accessing the field via an interface.
+func (v *UpdateControlUpdateControl) GetOwners() []ControlOwner { return v.Owners }
 
 // GetRemediation returns UpdateControlUpdateControl.Remediation, and is useful for accessing the field via an interface.
 func (v *UpdateControlUpdateControl) GetRemediation() string { return v.Remediation }
@@ -10069,6 +10126,10 @@ mutation CreateControl ($input: CreateControlInput!) {
 		identifier
 		catalog
 		owner
+		owners {
+			type
+			value
+		}
 		remediation
 		exceptionProcess
 		mitreTechnique
@@ -11853,6 +11914,10 @@ query GetControlById ($id: ID!) {
 		identifier
 		catalog
 		owner
+		owners {
+			type
+			value
+		}
 		remediation
 		exceptionProcess
 		mitreTechnique
@@ -11912,6 +11977,10 @@ query GetControlDetail ($id: ID, $sourceId: String) {
 		identifier
 		catalog
 		owner
+		owners {
+			type
+			value
+		}
 		remediation
 		exceptionProcess
 		mitreTechnique
@@ -13121,6 +13190,10 @@ query ListControls ($input: ControlsQueryInput) {
 			identifier
 			catalog
 			owner
+			owners {
+				type
+				value
+			}
 			remediation
 			exceptionProcess
 			mitreTechnique
@@ -13698,6 +13771,10 @@ mutation UpdateControl ($input: UpdateControlInput!) {
 		identifier
 		catalog
 		owner
+		owners {
+			type
+			value
+		}
 		remediation
 		exceptionProcess
 		mitreTechnique

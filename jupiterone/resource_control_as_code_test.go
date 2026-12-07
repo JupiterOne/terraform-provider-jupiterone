@@ -66,6 +66,7 @@ func TestControl_ComplianceAsCode(t *testing.T) {
 						Id:             ids[asCodeUnmanagedLinks],
 						Name:           current.Control.Name,
 						Description:    current.Control.Description,
+						Owners:         toControlOwnerInputs(controlOwnerEmails(current.Control.Owners, current.Control.Owner)),
 						RequirementIds: &client.ListUpdateInput{Add: []string{ids[asCodeRequirementOne]}},
 					})
 					if err != nil {

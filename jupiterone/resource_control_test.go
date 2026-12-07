@@ -55,6 +55,64 @@ func TestControl_Basic(t *testing.T) {
 	})
 }
 
+func TestControl_Owners(t *testing.T) {
+	ctx := context.TODO()
+
+	recordingClient, directClient, cleanup := setupTestClientsWithReplaySupport(ctx, t)
+	defer cleanup(t)
+
+	checkOwners := func(owners ...string) resource.TestCheckFunc {
+		checks := []resource.TestCheckFunc{
+			testAccCheckControlExists(ctx, directClient),
+			resource.TestCheckResourceAttr(testControlResourceName, "owner", owners[0]),
+			resource.TestCheckResourceAttr(testControlResourceName, "owners.#", fmt.Sprint(len(owners))),
+		}
+		for i, o := range owners {
+			checks = append(checks, resource.TestCheckResourceAttr(testControlResourceName, fmt.Sprintf("owners.%d", i), o))
+		}
+		return resource.ComposeTestCheckFunc(checks...)
+	}
+
+	resource.Test(t, resource.TestCase{
+		PreCheck:                 func() { testAccPreCheck(t) },
+		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories(recordingClient),
+		CheckDestroy:             testAccCheckControlDestroy(ctx, directClient),
+		Steps: []resource.TestStep{
+			{
+				Config: testControlOwnersConfig(`owners = ["test-owner@jupiterone.com", "test-co-owner@jupiterone.com"]`),
+				Check:  checkOwners("test-owner@jupiterone.com", "test-co-owner@jupiterone.com"),
+			},
+			{
+				Config: testControlOwnersConfig(`owners = ["test-co-owner@jupiterone.com", "test-owner@jupiterone.com"]`),
+				Check:  checkOwners("test-co-owner@jupiterone.com", "test-owner@jupiterone.com"),
+			},
+			{
+				ResourceName:      testControlResourceName,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				Config: testControlOwnersConfig(`owner = "test-owner@jupiterone.com"`),
+				Check:  checkOwners("test-owner@jupiterone.com"),
+			},
+		},
+	})
+}
+
+func testControlOwnersConfig(owners string) string {
+	return fmt.Sprintf(`
+	provider "jupiterone" {}
+
+	resource "jupiterone_control" "test" {
+		name        = %q
+		description = "acceptance test control"
+		state       = "DRAFT"
+		%s
+	}
+	`,
+		testControlName, owners)
+}
+
 func testAccCheckControlExists(ctx context.Context, qlient graphql.Client) resource.TestCheckFunc {
 	return func(s *terraform.State) error {
 		if qlient == nil {

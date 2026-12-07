@@ -63,7 +63,8 @@ output "mfa_compliance" {
 - `mitre_technique` (String) The MITRE ATT&CK technique ID this control relates to.
 - `name` (String) The name of the control.
 - `number_of_tests` (Number) How many control tests the control has.
-- `owner` (String) The owner of the control, represented by a user email.
+- `owner` (String) The first owner of the control, represented by a user email, kept for backward compatibility. Use `owners` for the full list.
+- `owners` (List of String) The owners of the control, represented by user emails.
 - `remediation` (String) Remediation steps in markdown format.
 - `resource_group_id` (String) The resource group the control is scoped to.
 - `source` (String) Where the control came from: J1, UCF, UPLOAD or JSON.

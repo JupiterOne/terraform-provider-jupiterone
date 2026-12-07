@@ -35,6 +35,7 @@ type controlDataSourceItemModel struct {
 	Identifier          types.String `tfsdk:"identifier"`
 	Catalog             types.String `tfsdk:"catalog"`
 	Owner               types.String `tfsdk:"owner"`
+	Owners              types.List   `tfsdk:"owners"`
 	Remediation         types.String `tfsdk:"remediation"`
 	ExceptionProcess    types.String `tfsdk:"exception_process"`
 	MitreTechnique      types.String `tfsdk:"mitre_technique"`
@@ -104,7 +105,12 @@ func controlItemAttributes() map[string]schema.Attribute {
 		},
 		"owner": schema.StringAttribute{
 			Computed:    true,
-			Description: "The owner of the control, represented by a user email.",
+			Description: "The first owner of the control, represented by a user email, kept for backward compatibility. Use `owners` for the full list.",
+		},
+		"owners": schema.ListAttribute{
+			Computed:    true,
+			ElementType: types.StringType,
+			Description: "The owners of the control, represented by user emails.",
 		},
 		"remediation": schema.StringAttribute{
 			Computed:    true,
@@ -156,12 +162,16 @@ func newControlItemModel(
 	configured bool,
 	frameworkIds []string,
 	state client.ControlState,
-	identifier, catalog, owner, remediation, exceptionProcess, mitreTechnique, createdOn string,
+	identifier, catalog, owner string,
+	owners []client.ControlOwner,
+	remediation, exceptionProcess, mitreTechnique, createdOn string,
 	numberOfTests int,
 	effectiveStatus client.ControlEffectiveness,
 	hasValidAttestation bool,
 ) (controlDataSourceItemModel, diag.Diagnostics) {
 	frameworks, diags := types.ListValueFrom(ctx, types.StringType, frameworkIds)
+	ownerList, ownerDiags := types.ListValueFrom(ctx, types.StringType, controlOwnerEmails(owners, owner))
+	diags.Append(ownerDiags...)
 
 	return controlDataSourceItemModel{
 		Id:                  types.StringValue(id),
@@ -178,6 +188,7 @@ func newControlItemModel(
 		Identifier:          stringOrNull(identifier),
 		Catalog:             stringOrNull(catalog),
 		Owner:               stringOrNull(owner),
+		Owners:              ownerList,
 		Remediation:         stringOrNull(remediation),
 		ExceptionProcess:    stringOrNull(exceptionProcess),
 		MitreTechnique:      stringOrNull(mitreTechnique),
@@ -246,7 +257,7 @@ func (d *controlDataSource) Read(ctx context.Context, req datasource.ReadRequest
 	model, diags := newControlItemModel(ctx,
 		c.Id, c.Name, c.Description, c.Source, c.SourceId, c.ResourceGroupId, c.Status,
 		c.LastEvaluatedOn, c.Configured, c.FrameworkIds, c.State, c.Identifier, c.Catalog,
-		c.Owner, c.Remediation, c.ExceptionProcess, c.MitreTechnique, c.CreatedOn,
+		c.Owner, c.Owners, c.Remediation, c.ExceptionProcess, c.MitreTechnique, c.CreatedOn,
 		c.NumberOfTests, c.EffectiveStatus, c.HasValidAttestation)
 	resp.Diagnostics.Append(diags...)
 	if resp.Diagnostics.HasError() {
@@ -441,7 +452,7 @@ func (d *controlsDataSource) Read(ctx context.Context, req datasource.ReadReques
 			model, diags := newControlItemModel(ctx,
 				c.Id, c.Name, c.Description, c.Source, c.SourceId, c.ResourceGroupId, c.Status,
 				c.LastEvaluatedOn, c.Configured, c.FrameworkIds, c.State, c.Identifier, c.Catalog,
-				c.Owner, c.Remediation, c.ExceptionProcess, c.MitreTechnique, c.CreatedOn,
+				c.Owner, c.Owners, c.Remediation, c.ExceptionProcess, c.MitreTechnique, c.CreatedOn,
 				c.NumberOfTests, c.EffectiveStatus, c.HasValidAttestation)
 			resp.Diagnostics.Append(diags...)
 			if resp.Diagnostics.HasError() {
