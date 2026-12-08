@@ -78,7 +78,7 @@ jobs:
       # which fails checksum verification now that HashiCorp's signing key has
       # expired ("openpgp: key expired"). TF_ACC_TERRAFORM_PATH bypasses that path.
       - name: Set up Terraform CLI
-        uses: hashicorp/setup-terraform@v3
+        uses: hashicorp/setup-terraform@v4
         with:
           terraform_wrapper: false
 
