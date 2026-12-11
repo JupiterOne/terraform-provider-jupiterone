@@ -167,25 +167,13 @@ resource "jupiterone_rule" "unencrypted_critical_data_stores_jira" {
 # Posts to a Microsoft Teams channel. In Teams, add the "Send webhook alerts
 # from anyone to Teams" workflow to the channel and copy its webhook link.
 #
-# Store the link in a secret account parameter and reference it from the
-# action, so the link stays out of the rule and can be rotated in one place.
-# The parameter's value is still written to the Terraform state file, so
-# protect the state, or create the parameter outside Terraform and reference
-# its name as a literal: "{{param.teams_alerts_webhook}}".
-#
-# A literal webhook URL in webhookUrl also works, but then sits in your HCL.
-variable "teams_webhook_url" {
-  type      = string
-  sensitive = true
-}
-
-resource "jupiterone_account_parameter" "teams" {
-  name       = "teams_alerts_webhook"
-  value      = var.teams_webhook_url
-  value_type = "string"
-  secret     = true
-}
-
+# Save the link as a secret account parameter outside Terraform (Settings >
+# Account Parameters, or the rule editor's Webhook field) and reference it by
+# name. The link then stays out of your HCL and state file, and can be rotated
+# in one place. A secret jupiterone_account_parameter also works, but its
+# value is written to the state file and, because the API never returns a
+# secret value, every plan shows it as changed. A literal webhook URL in
+# webhookUrl also works, but then sits in your HCL.
 resource "jupiterone_rule" "unencrypted_critical_data_stores_teams" {
   name             = "unencrypted-critical-data-stores-teams"
   description      = "Unencrypted data stores holding critical or sensitive data."
@@ -228,10 +216,9 @@ resource "jupiterone_rule" "unencrypted_critical_data_stores_teams" {
         }),
         jsonencode({
           "type" : "SEND_TEAMS_MESSAGE",
-          # Renders as "{{param.teams_alerts_webhook}}". "${...}" is Terraform
-          # interpolation; to send a literal "${" (as in a J1QL parameter,
-          # "${ param.x }"), write "$${".
-          "webhookUrl" : "{{param.${jupiterone_account_parameter.teams.name}}}",
+          # Only "${" is special in HCL strings; write "$${" for a literal one,
+          # as in a J1QL parameter: "$${ param.x }".
+          "webhookUrl" : "{{param.teams_alerts_webhook}}",
           "body" : "**Affected items:**\n\n- {{queries.query0.data|mapProperty('displayName')|join('\n- ')}}"
         })
       ]
